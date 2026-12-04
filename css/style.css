@@ -635,6 +635,15 @@ body { overscroll-behavior: none; }
   .mic-icon { display: none; }
 }
 
+@media (max-height: 720px) {
+  .controls-wrap { bottom: max(6px, env(safe-area-inset-bottom)); gap: 0; }
+  .controls { padding: 7px 10px; border-radius: 24px; gap: 10px; }
+  .ctrl-btn { height: 60px; border-radius: 18px; }
+  .mic-btn { height: 64px; }
+  .hint { display: none; }
+  .credit { display: none; }
+}
+
 @media (max-height: 620px) {
   .brand-text .tagline { display: none; }
   .hint { display: none; }

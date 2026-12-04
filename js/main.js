@@ -1,4 +1,5 @@
 import * as THREE from './three.module.js';
+import { createNaiwa } from './character.js';
 
 /* ------------------------------------------------------------------ */
 /* 小工具                                                              */
@@ -490,10 +491,10 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xffdfa4, 10.5, 27);
 
 const camera = new THREE.PerspectiveCamera(37, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 1.9, 7.2);
+camera.position.set(0, 2.30, 7.35);
 
-const camTarget = new THREE.Vector3(0, 1.52, 0);
-let camBaseZ = 7.2;
+const camTarget = new THREE.Vector3(0, 1.66, 0);
+let camBaseZ = 7.35;
 
 /* 灯光 */
 const hemi = new THREE.HemisphereLight(0xfff7e2, 0xffce8a, 1.05);
@@ -515,6 +516,7 @@ keyLight.shadow.camera.far = 24;
 keyLight.shadow.bias = -0.0006;
 keyLight.shadow.normalBias = 0.02;
 keyLight.shadow.radius = 4;
+keyLight.shadow.intensity = 0.55;
 scene.add(keyLight);
 
 const rimLight = new THREE.DirectionalLight(0xffc56b, 1.5);
@@ -765,207 +767,21 @@ for (let i = 0; i < 7; i++) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 奶蛙角色（视频抠像精灵 + 实时口型）                                  */
+/* 奶蛙角色（3D 骨骼蒙皮 + 实时口型）                                   */
 /* ------------------------------------------------------------------ */
-const SPRITE_W = 566;
-const SPRITE_H = 824;
-const CHAR_H = 3.72;                      // 贴图平面高度（世界单位）
-const CHAR_W = (CHAR_H * SPRITE_W) / SPRITE_H;
-
+const naiwa = createNaiwa();
 const char = new THREE.Group();
+char.add(naiwa.root);
 scene.add(char);
-
-const spriteMat = new THREE.MeshBasicMaterial({
-  transparent: true,
-  depthWrite: false,
-  toneMapped: false,
-});
-const spriteMesh = new THREE.Mesh(new THREE.PlaneGeometry(CHAR_W, CHAR_H), spriteMat);
-spriteMesh.position.y = CHAR_H / 2;
-spriteMesh.renderOrder = 1;
-char.add(spriteMesh);
-
-const texLoader = new THREE.TextureLoader();
-const spriteTex = {};
-const spriteFiles = {
-  idle: 'img/naiwa-idle.png',
-  laugh: 'img/naiwa-laugh.png',
-  dance: 'img/naiwa-dance.png',
-};
-let spritesLoaded = 0;
-let spriteReady = false;
-let currentSprite = '';
-let spritePop = 0;
-
-function applySprite(name, pop = false) {
-  const tex = spriteTex[name];
-  if (!tex || currentSprite === name) return;
-  currentSprite = name;
-  spriteMat.map = tex;
-  spriteMat.needsUpdate = true;
-  if (pop) spritePop = 1;
-}
-
-for (const [name, src] of Object.entries(spriteFiles)) {
-  texLoader.load(
-    src,
-    (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      spriteTex[name] = tex;
-      if (name === 'idle') applySprite('idle');
-      spritesLoaded += 1;
-      if (spritesLoaded === Object.keys(spriteFiles).length) spriteReady = true;
-    },
-    undefined,
-    (err) => console.warn('角色贴图加载失败:', src, err)
-  );
-}
-
-/* 实时口型：在嘴部区域叠一层可开合的嘴巴 */
-const mouthCanvas = document.createElement('canvas');
-mouthCanvas.width = 300;
-mouthCanvas.height = 200;
-const mouthCtx = mouthCanvas.getContext('2d');
-const mouthTex = new THREE.CanvasTexture(mouthCanvas);
-mouthTex.colorSpace = THREE.SRGBColorSpace;
-const mouthMat = new THREE.MeshBasicMaterial({
-  map: mouthTex,
-  transparent: true,
-  opacity: 0,
-  depthWrite: false,
-  toneMapped: false,
-});
-const mouthMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry((150 / SPRITE_W) * CHAR_W, (100 / SPRITE_H) * CHAR_H),
-  mouthMat
-);
-mouthMesh.position.set(
-  (205 / SPRITE_W - 0.5) * CHAR_W,
-  (1 - 330 / SPRITE_H) * CHAR_H,
-  0.02
-);
-mouthMesh.renderOrder = 2;
-mouthMesh.visible = false;
-char.add(mouthMesh);
-
-function drawMouth(open) {
-  const g = mouthCtx;
-  const W = mouthCanvas.width;
-  const H = mouthCanvas.height;
-  g.clearRect(0, 0, W, H);
-  const t = clamp((open - 0.28) / 0.72, 0, 1);
-  const bot = 150 + 48 * t;
-  const lx = 39, ly = 56, rx = 254, ry = 44, peakX = 154;
-
-  const cavity = () => {
-    g.beginPath();
-    g.moveTo(lx, ly);
-    g.quadraticCurveTo(96, 16, peakX, 24);
-    g.quadraticCurveTo(220, 27, rx, ry);
-    g.bezierCurveTo(rx - 4, bot - 54, 214, bot, 150, bot);
-    g.bezierCurveTo(94, bot, 52, 106, lx, ly);
-    g.closePath();
-  };
-
-  g.save();
-  g.shadowColor = 'rgba(76, 26, 4, 0.32)';
-  g.shadowBlur = 8;
-  cavity();
-  const grad = g.createLinearGradient(0, 24, 0, bot);
-  grad.addColorStop(0, '#2b0c09');
-  grad.addColorStop(0.5, '#45140f');
-  grad.addColorStop(1, '#2a0a07');
-  g.fillStyle = grad;
-  g.fill();
-  g.restore();
-
-  g.save();
-  cavity();
-  g.clip();
-  const tcx = 167;
-  const tcy = 110 + 25 * t;
-  const tg = g.createLinearGradient(0, tcy - 28, 0, tcy + 28);
-  tg.addColorStop(0, '#7d3c35');
-  tg.addColorStop(1, '#4e1c1a');
-  g.filter = 'blur(2px)';
-  g.fillStyle = tg;
-  g.beginPath();
-  g.ellipse(tcx, tcy, 52 + 4 * t, 23 + 3 * t, -0.06, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = 'rgba(255, 178, 158, 0.1)';
-  g.beginPath();
-  g.ellipse(tcx - 8, tcy - 9, 30, 7, -0.12, 0, Math.PI * 2);
-  g.fill();
-  g.filter = 'none';
-  const shade = g.createLinearGradient(0, 22, 0, 72);
-  shade.addColorStop(0, 'rgba(70, 28, 8, 0.5)');
-  shade.addColorStop(0.55, 'rgba(0, 0, 0, 0.2)');
-  shade.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  g.fillStyle = shade;
-  g.fillRect(0, 0, W, 84);
-  g.strokeStyle = 'rgba(238, 158, 92, 0.2)';
-  g.lineWidth = 5;
-  g.beginPath();
-  g.moveTo(lx + 3, ly - 1);
-  g.quadraticCurveTo(96, 18, peakX, 26);
-  g.quadraticCurveTo(220, 29, rx - 2, ry);
-  g.stroke();
-  g.strokeStyle = 'rgba(238, 178, 158, 0.24)';
-  g.lineWidth = 2.5;
-  g.beginPath();
-  g.moveTo(62, 116);
-  g.bezierCurveTo(82, bot - 22, 118, bot - 4, 158, bot - 6);
-  g.stroke();
-  g.restore();
-
-  g.strokeStyle = 'rgba(52, 16, 6, 0.82)';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(lx, ly);
-  g.quadraticCurveTo(96, 16, peakX, 24);
-  g.quadraticCurveTo(220, 27, rx, ry);
-  g.stroke();
-
-  mouthTex.needsUpdate = true;
-}
-drawMouth(0.3);
-
-/* 点击判定体（不可见） */
-const hitMeshes = [];
-const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
-function addHit(part, x, y, z, r) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), hitMat);
-  m.position.set(x, y, z);
-  m.userData.part = part;
-  char.add(m);
-  hitMeshes.push(m);
-}
-addHit('head', -0.3, 2.5, 0.2, 0.56);
-addHit('belly', 0, 1.36, 0.32, 0.62);
-addHit('footL', -0.32, 0.14, 0.18, 0.28);
-addHit('footR', 0.32, 0.14, 0.18, 0.28);
+const hitMeshes = naiwa.hitMeshes;
+const characterReady = naiwa.ready;
 
 /* ------------------------------------------------------------------ */
 /* 姿态 / 动作                                                          */
 /* ------------------------------------------------------------------ */
-const pose = {
-  y: 0,
-  rotX: 0,
-  rotY: 0,
-  rotZ: 0,
-  sX: 1,
-  sY: 1,
-  mouth: 0.16,
-};
-
 let action = null;
 let now = 0;
 let fxNext = 0;
-let mouthOpacity = 0;
-let mouthOpenCached = 0.3;
 
 function setAction(type, duration, data = {}) {
   action = { type, start: now, duration, ...data };
@@ -976,25 +792,30 @@ const gaze = { x: 0, y: 0 };
 const pointer = { x: 0, y: 0, active: false };
 
 function updateCharacter(dt, t) {
-  const breathe = Math.sin(t * 1.7);
-  const T = {
-    y: 0.012 * breathe,
-    rotX: 0,
-    rotY: gaze.x * 0.07,
-    rotZ: 0.01 * Math.sin(t * 0.9) + gaze.x * 0.012,
-    sX: 1,
-    sY: 1 + 0.008 * breathe,
-    mouth: 0.16,
-  };
-
-  if (recording) {
-    T.rotY = gaze.x * 0.05;
-    T.rotZ = 0.045;
-    T.rotX = 0.015;
-    T.mouth = 0.36 + 0.05 * Math.sin(t * 5);
-    T.sY = 1 + 0.004 * Math.sin(t * 5);
+  let actionInfo = null;
+  let laughing = false;
+  let dancing = false;
+  if (action) {
+    const at = now - action.start;
+    if (at > action.duration) {
+      action = null;
+    } else {
+      actionInfo = {
+        type: action.type,
+        at,
+        duration: action.duration,
+        side: action.side || 1,
+      };
+      if (action.type === 'laugh' || action.type === 'tickle') laughing = true;
+      if (action.type === 'dance') dancing = true;
+    }
   }
 
+  let mouth = 0;
+  const speaking = recording || (talk && talk.active);
+  if (recording) {
+    mouth = 0.42 + 0.055 * Math.sin(t * 5.4);
+  }
   if (talk && talk.active) {
     const idx = Math.floor((sound.ctx.currentTime - talk.start) / talk.step);
     let v = 0;
@@ -1003,107 +824,16 @@ function updateCharacter(dt, t) {
       if (idx > 0) v = Math.max(v, talk.env[idx - 1]);
       if (idx + 1 < talk.env.length) v = Math.max(v, talk.env[idx + 1]);
     }
-    T.mouth = clamp(0.3 + v * 0.95, 0, 1.15);
-    T.rotZ = 0.014 * Math.sin(t * 4.2);
-    T.rotY = gaze.x * 0.05;
-    T.y = 0.008 * Math.abs(Math.sin(t * 7.5));
-    T.sY = 1 + 0.006 * Math.sin(t * 7.5);
+    mouth = clamp(0.3 + v * 0.95, 0, 1.1);
   }
 
-  let laughing = false;
-  let dancing = false;
-  if (action) {
-    const at = now - action.start;
-    if (at > action.duration) {
-      action = null;
-    } else {
-      switch (action.type) {
-        case 'laugh': {
-          laughing = true;
-          const beat = Math.abs(Math.sin(at * 7.2));
-          T.y = 0.055 * beat;
-          T.sY = 1 + 0.025 * Math.sin(at * 14.4);
-          T.rotX = -0.06;
-          T.rotZ = 0.035 * Math.sin(at * 7.2);
-          T.rotY = 0.05 * Math.sin(at * 3.6);
-          T.mouth = 1;
-          break;
-        }
-        case 'dance': {
-          dancing = true;
-          const b = at * 6.4;
-          T.y = 0.085 * Math.abs(Math.sin(b));
-          T.rotY = 0.16 * Math.sin(at * 3.2);
-          T.rotZ = 0.1 * Math.sin(b);
-          T.rotX = 0.025 * Math.sin(at * 6.4);
-          T.sY = 1 + 0.018 * Math.sin(b * 2);
-          T.sX = 1 + 0.012 * Math.sin(b * 2 + 1);
-          T.mouth = 0.5;
-          break;
-        }
-        case 'pet': {
-          const side = action.side || 1;
-          T.rotZ = side * 0.08;
-          T.rotX = 0.035;
-          T.rotY = side * 0.07;
-          T.sY = 0.975;
-          T.y = 0.006;
-          T.mouth = 0.16;
-          break;
-        }
-        case 'poke': {
-          const p = 1 - Math.min(1, at / 0.6);
-          T.sY = 0.93 + 0.09 * Math.abs(Math.sin(at * 16)) * p;
-          T.sX = 1 + 0.03 * Math.abs(Math.sin(at * 14)) * p;
-          T.y = 0.02 * Math.abs(Math.sin(at * 12)) * p;
-          T.rotZ = 0.02 * Math.sin(at * 12) * p;
-          T.mouth = 0.42;
-          break;
-        }
-        case 'tickle': {
-          const wig = at * 21;
-          T.y = 0.09 * Math.abs(Math.sin(wig));
-          T.rotZ = 0.07 * Math.sin(wig * 0.9);
-          T.rotX = 0.025;
-          T.sY = 1 + 0.015 * Math.sin(wig);
-          T.mouth = 0.7;
-          break;
-        }
-      }
-    }
-  }
-
-  /* 平滑过渡 */
-  pose.y = damp(pose.y, T.y, 20, dt);
-  pose.rotX = damp(pose.rotX, T.rotX, 9, dt);
-  pose.rotY = damp(pose.rotY, T.rotY, 7, dt);
-  pose.rotZ = damp(pose.rotZ, T.rotZ, 9, dt);
-  pose.sX = damp(pose.sX, T.sX, 16, dt);
-  pose.sY = damp(pose.sY, T.sY, 16, dt);
-  pose.mouth = damp(pose.mouth, T.mouth, 24, dt);
-
-  const want = laughing ? 'laugh' : dancing ? 'dance' : 'idle';
-  applySprite(want, want !== 'idle');
-  spritePop = damp(spritePop, 0, 10, dt);
-
-  /* 应用 */
-  char.position.y = pose.y;
-  char.rotation.set(pose.rotX, pose.rotY, pose.rotZ);
-  const sxz = 1 + (1 - pose.sY) * 0.5;
-  char.scale.set(pose.sX * sxz * (1 + 0.05 * spritePop), pose.sY * (1 + 0.05 * spritePop), 1);
-
-  /* 口型 */
-  const speaking = recording || (talk && talk.active);
-  const showMouth = speaking && !laughing && !dancing;
-  mouthOpacity = damp(mouthOpacity, showMouth ? 1 : 0, 20, dt);
-  mouthMesh.visible = mouthOpacity > 0.02 && spriteReady;
-  mouthMat.opacity = mouthOpacity;
-  if (showMouth) {
-    mouthOpenCached = pose.mouth;
-    drawMouth(mouthOpenCached);
-  } else if (mouthOpacity > 0.02) {
-    drawMouth(mouthOpenCached);
-  }
+  naiwa.update(dt, t, {
+    gaze,
+    speaking,
+    mouth,
+    recording,
+    action: actionInfo,
+  });
 
   /* 动作粒子 */
   if (laughing && now > fxNext) {
@@ -1317,7 +1047,9 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = aspect;
   camera.fov = aspect < 0.8 ? 42 : 37;
-  camBaseZ = aspect < 0.62 ? 9.2 : aspect < 0.85 ? 8.4 : aspect < 1.15 ? 7.7 : 7.15;
+  const wide = aspect > 1.7;
+  camBaseZ = aspect < 0.62 ? 9.2 : aspect < 0.85 ? 8.4 : aspect < 1.15 ? 7.7 : wide ? 7.9 : 7.15;
+  camTarget.y = wide ? 1.60 : 1.66;
   camera.updateProjectionMatrix();
   const showProps = aspect >= 0.7;
   balloonGroup.visible = showProps;
@@ -1328,7 +1060,7 @@ resize();
 
 function updateCamera(dt) {
   const tx = pointer.active ? pointer.x * 0.24 : Math.sin(clock.elapsedTime * 0.25) * 0.06;
-  const ty = 1.9 + (pointer.active ? pointer.y * 0.1 : 0);
+  const ty = 2.30 + (pointer.active ? pointer.y * 0.1 : 0);
   camera.position.x = damp(camera.position.x, tx, 3, dt);
   camera.position.y = damp(camera.position.y, ty, 3, dt);
   camera.position.z = damp(camera.position.z, camBaseZ, 2.5, dt);
@@ -1372,7 +1104,7 @@ renderer.setAnimationLoop(() => {
 
   renderer.render(scene, camera);
 
-  if (!loadingDismissed && spriteReady) {
+  if (!loadingDismissed && characterReady) {
     loadingDismissed = true;
     window.setTimeout(() => {
       els.loading.classList.add('hide');
