@@ -407,7 +407,7 @@ function finishRecording() {
   window.setTimeout(() => {
     try {
       playVoice(trimmed);
-      toast('奶龙学会啦');
+      toast('奶蛙学会啦');
     } catch (err) {
       console.warn(err);
       toast('变声失败了，再试一次');
@@ -484,7 +484,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xffdfa4, 10.5, 27);
@@ -502,7 +502,7 @@ scene.add(hemi);
 const ambient = new THREE.AmbientLight(0xfff2d8, 0.35);
 scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xfff1cf, 2.6);
+const keyLight = new THREE.DirectionalLight(0xfff1cf, 2.3);
 keyLight.position.set(4.2, 8, 5);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
@@ -765,7 +765,7 @@ for (let i = 0; i < 7; i++) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 奶龙角色                                                            */
+/* 奶蛙角色                                                            */
 /* ------------------------------------------------------------------ */
 function vertexGradient(geo, stops) {
   const pos = geo.attributes.position;
@@ -803,96 +803,158 @@ char.add(bodyGroup);
 const bodyMat = new THREE.MeshPhysicalMaterial({
   color: 0xffffff,
   vertexColors: true,
-  roughness: 0.46,
+  roughness: 0.58,
   metalness: 0,
-  clearcoat: 0.32,
-  clearcoatRoughness: 0.5,
-  sheen: 0.5,
-  sheenColor: new THREE.Color(0xfff2b0),
-  sheenRoughness: 0.85,
+  clearcoat: 0.12,
+  clearcoatRoughness: 0.7,
+  sheen: 0.24,
+  sheenColor: new THREE.Color(0xffe9a0),
+  sheenRoughness: 0.9,
 });
 
-const limbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.52, metalness: 0 });
+/* 肚皮和身体共用一层材质：用局部坐标在前腹混合出一块柔边米色大肚皮 */
+bodyMat.onBeforeCompile = (shader) => {
+  shader.vertexShader = 'varying vec3 vBodyPos;\nvarying vec3 vBodyNrm;\n' + shader.vertexShader;
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    '#include <begin_vertex>\n  vBodyPos = position;\n  vBodyNrm = normal;'
+  );
+  shader.fragmentShader = 'varying vec3 vBodyPos;\nvarying vec3 vBodyNrm;\n' + shader.fragmentShader;
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <color_fragment>',
+    `#include <color_fragment>
+    vec3 bodyN = normalize(vBodyNrm);
+    float bd = length(vec2(vBodyPos.x / 0.665, (vBodyPos.y - 1.44) / 0.565));
+    float bellyMask = (1.0 - smoothstep(0.93, 1.0, bd)) * smoothstep(-0.05, 0.3, bodyN.z);
+    vec3 bellyCream = vec3(0.922, 0.856, 0.722);
+    diffuseColor.rgb = mix(diffuseColor.rgb, bellyCream, bellyMask);
+    float bellyRim = smoothstep(0.92, 0.965, bd) * (1.0 - smoothstep(0.975, 1.02, bd)) * smoothstep(0.1, 0.35, bodyN.z);
+    diffuseColor.rgb *= 1.0 - 0.035 * bellyRim;`
+  );
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <roughnessmap_fragment>',
+    `#include <roughnessmap_fragment>
+    roughnessFactor = mix(roughnessFactor, 0.66, bellyMask * 0.75);`
+  );
+};
 
-const creamMat = new THREE.MeshPhysicalMaterial({
-  color: 0xfff2d2,
-  roughness: 0.55,
-  metalness: 0,
-  clearcoat: 0.18,
-  clearcoatRoughness: 0.6,
-});
-
-const footMat = new THREE.MeshStandardMaterial({ color: 0x483327, roughness: 0.5, metalness: 0 });
+const limbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.58, metalness: 0 });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x53402c, roughness: 0.62, metalness: 0 });
 
 const bodyProfile = [
-  [0.0, 0.62],
-  [0.24, 0.635],
-  [0.44, 0.70],
-  [0.60, 0.82],
-  [0.74, 1.00],
-  [0.84, 1.22],
-  [0.89, 1.46],
-  [0.905, 1.70],
-  [0.89, 1.93],
-  [0.83, 2.12],
-  [0.73, 2.30],
-  [0.63, 2.47],
-  [0.55, 2.64],
-  [0.50, 2.80],
-  [0.45, 2.95],
-  [0.38, 3.06],
-  [0.26, 3.15],
-  [0.12, 3.20],
-  [0.0, 3.21],
+  [0.0, 0.60],
+  [0.24, 0.612],
+  [0.44, 0.66],
+  [0.60, 0.76],
+  [0.72, 0.90],
+  [0.79, 1.06],
+  [0.81, 1.24],
+  [0.815, 1.44],
+  [0.805, 1.64],
+  [0.775, 1.84],
+  [0.72, 2.02],
+  [0.645, 2.20],
+  [0.56, 2.36],
+  [0.475, 2.50],
+  [0.41, 2.64],
+  [0.385, 2.78],
+  [0.365, 2.92],
+  [0.335, 3.04],
+  [0.28, 3.13],
+  [0.19, 3.185],
+  [0.0, 3.20],
 ];
 
-const bodyGeo = new THREE.LatheGeometry(bodyProfile.map(([r, y]) => new THREE.Vector2(r, y)), 72);
+function bodyRadiusAt(y) {
+  for (let i = 1; i < bodyProfile.length; i++) {
+    if (y <= bodyProfile[i][1]) {
+      const [r0, y0] = bodyProfile[i - 1];
+      const [r1, y1] = bodyProfile[i];
+      const f = clamp((y - y0) / Math.max(0.0001, y1 - y0), 0, 1);
+      return r0 + (r1 - r0) * f;
+    }
+  }
+  return 0;
+}
+
+function faceZ(x, y) {
+  const r = bodyRadiusAt(y);
+  return Math.sqrt(Math.max(0.0004, r * r - x * x));
+}
+
+const bodyGeo = new THREE.LatheGeometry(bodyProfile.map(([r, y]) => new THREE.Vector2(r, y)), 96);
 vertexGradient(bodyGeo, [
-  [0, 0xf0b71d],
-  [0.3, 0xf8c82b],
-  [0.62, 0xfdd23a],
-  [1, 0xffe268],
+  [0, 0xdd7d0c],
+  [0.16, 0xec9c13],
+  [0.38, 0xf0a916],
+  [0.62, 0xf3b61e],
+  [0.82, 0xf7c52a],
+  [1, 0xfbd236],
 ]);
 const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
 bodyMesh.castShadow = true;
 bodyMesh.receiveShadow = true;
 bodyGroup.add(bodyMesh);
 
-const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 36), creamMat);
-belly.scale.set(0.61, 0.725, 0.55);
-belly.position.set(0, 1.58, 0.475);
-belly.castShadow = false;
-bodyGroup.add(belly);
-const bellyBaseScale = belly.scale.clone();
-
 function createArm(side) {
   const g = new THREE.Group();
-  g.position.set(side * 0.9, 2.07, 0.02);
-  const geo = new THREE.CapsuleGeometry(0.13, 0.5, 8, 20);
-  vertexGradient(geo, [
-    [0, 0x3d2b1f],
-    [0.3, 0x6c4a2a],
-    [0.62, 0xd7a726],
-    [1, 0xffd94f],
+  g.position.set(side * 0.7, 1.98, 0.04);
+
+  /* 肩头 */
+  const shoulderGeo = new THREE.SphereGeometry(0.115, 20, 16);
+  vertexGradient(shoulderGeo, [
+    [0, 0xe09a16],
+    [1, 0xf6c02a],
   ]);
-  const arm = new THREE.Mesh(geo, limbMat);
-  arm.position.y = -0.34;
+  const shoulder = new THREE.Mesh(shoulderGeo, limbMat);
+  shoulder.castShadow = true;
+  g.add(shoulder);
+
+  /* 细长微弯的手臂 */
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(side * 0.105, -0.2, 0.03),
+    new THREE.Vector3(side * 0.135, -0.42, 0.09),
+    new THREE.Vector3(side * 0.085, -0.63, 0.16),
+    new THREE.Vector3(side * 0.015, -0.8, 0.19),
+  ]);
+  const armGeo = new THREE.TubeGeometry(curve, 36, 0.09, 14, false);
+  vertexGradient(armGeo, [
+    [0, 0xdd8a13],
+    [0.5, 0xefa61c],
+    [1, 0xf7c22c],
+  ]);
+  const arm = new THREE.Mesh(armGeo, limbMat);
   arm.castShadow = true;
   g.add(arm);
 
-  const handGeo = new THREE.SphereGeometry(0.14, 24, 20);
-  vertexGradient(handGeo, [
-    [0, 0x291c13],
-    [0.55, 0x432f22],
-    [1, 0x5e452f],
+  /* 深色手掌 + 手指 */
+  const hand = new THREE.Group();
+  hand.position.set(side * 0.015, -0.825, 0.195);
+  hand.rotation.x = 0.25;
+  const palmGeo = new THREE.SphereGeometry(0.118, 20, 16);
+  vertexGradient(palmGeo, [
+    [0, 0x33271d],
+    [1, 0x5a4531],
   ]);
-  const hand = new THREE.Mesh(handGeo, limbMat);
-  hand.position.set(0, -0.66, 0.012);
-  hand.scale.set(1, 1.12, 0.82);
-  hand.castShadow = true;
+  const palm = new THREE.Mesh(palmGeo, limbMat);
+  palm.scale.set(1.05, 1.1, 0.55);
+  palm.castShadow = true;
+  hand.add(palm);
+  for (let i = -1; i <= 1; i++) {
+    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.082, 4, 10), darkMat);
+    finger.position.set(i * 0.052, -0.105, 0.006);
+    finger.rotation.z = i * 0.24;
+    finger.rotation.x = -0.18;
+    finger.castShadow = true;
+    hand.add(finger);
+  }
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.06, 4, 10), darkMat);
+  thumb.position.set(side * -0.095, -0.05, 0.012);
+  thumb.rotation.z = side * 0.95;
+  hand.add(thumb);
   g.add(hand);
 
-  g.rotation.z = side * 0.12;
   bodyGroup.add(g);
   return g;
 }
@@ -902,23 +964,43 @@ const armR = createArm(1);
 
 function createLeg(side) {
   const g = new THREE.Group();
-  g.position.set(side * 0.345, 0.86, 0);
-  const geo = new THREE.CapsuleGeometry(0.155, 0.38, 8, 20);
+  g.position.set(side * 0.30, 0.74, 0.03);
+
+  const geo = new THREE.CylinderGeometry(0.21, 0.11, 0.48, 20, 4);
   vertexGradient(geo, [
-    [0, 0x4a3527],
-    [0.2, 0x8a5a2c],
-    [0.46, 0xf0bc28],
-    [1, 0xffd84f],
+    [0, 0x6a4f31],
+    [0.18, 0x8a612e],
+    [0.48, 0xd99a22],
+    [1, 0xf2ab1f],
   ]);
   const leg = new THREE.Mesh(geo, limbMat);
-  leg.position.y = -0.26;
+  leg.position.y = -0.24;
   leg.castShadow = true;
   g.add(leg);
 
-  const foot = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), footMat);
-  foot.scale.set(0.195, 0.105, 0.29);
-  foot.position.set(0, -0.695, 0.11);
-  foot.castShadow = true;
+  /* 扁长的蛙脚 */
+  const foot = new THREE.Group();
+  foot.position.set(0, -0.62, 0.10);
+  foot.rotation.y = side * 0.16;
+  const soleGeo = new THREE.SphereGeometry(1, 24, 16);
+  vertexGradient(soleGeo, [
+    [0, 0x4a3824],
+    [1, 0x6b5337],
+  ]);
+  const sole = new THREE.Mesh(soleGeo, limbMat);
+  sole.scale.set(0.175, 0.07, 0.29);
+  sole.position.z = 0.03;
+  sole.castShadow = true;
+  foot.add(sole);
+
+  for (let i = -1; i <= 1; i++) {
+    const toe = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.12, 4, 10), darkMat);
+    toe.rotation.x = Math.PI / 2;
+    toe.rotation.z = -i * 0.22;
+    toe.position.set(i * 0.085, -0.012, 0.315);
+    toe.castShadow = true;
+    foot.add(toe);
+  }
   g.add(foot);
 
   g.rotation.z = side * 0.05;
@@ -930,37 +1012,37 @@ const legL = createLeg(-1);
 const legR = createLeg(1);
 
 /* 眼睛 */
-const irisMat = new THREE.MeshStandardMaterial({ color: 0x6ebd6f, roughness: 0.28, metalness: 0 });
-const happyEyeMat = new THREE.MeshStandardMaterial({ color: 0x6b411d, roughness: 0.65, metalness: 0 });
-const pupilMat = new THREE.MeshStandardMaterial({ color: 0x11180e, roughness: 0.3, metalness: 0 });
-const rimMat = new THREE.MeshStandardMaterial({ color: 0x33502b, roughness: 0.6, metalness: 0 });
+const irisMat = new THREE.MeshStandardMaterial({ color: 0x56b04c, roughness: 0.24, metalness: 0 });
+const happyEyeMat = new THREE.MeshStandardMaterial({ color: 0x4a2c16, roughness: 0.65, metalness: 0 });
+const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f150a, roughness: 0.3, metalness: 0 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0x2f4a25, roughness: 0.6, metalness: 0 });
 const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
 function createEye(side) {
   const g = new THREE.Group();
-  g.position.set(side * 0.205, 2.70, 0.455);
-  g.rotation.y = side * 0.1;
+  g.position.set(side * 0.24, 2.60, 0.36);
+  g.rotation.y = side * 0.22;
 
-  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.122, 32, 24), irisMat);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.105, 32, 24), irisMat);
   iris.scale.set(1, 1, 0.55);
   iris.castShadow = false;
   g.add(iris);
 
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.117, 0.0085, 10, 40), rimMat);
-  rim.position.z = 0.048;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.101, 0.009, 10, 40), rimMat);
+  rim.position.z = 0.043;
   g.add(rim);
 
-  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.053, 24, 18), pupilMat);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.046, 24, 18), pupilMat);
   pupil.scale.set(1, 1, 0.45);
-  pupil.position.z = 0.065;
+  pupil.position.z = 0.058;
   g.add(pupil);
 
-  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 10), glintMat);
-  glint.position.set(0.025, 0.031, 0.088);
+  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 10), glintMat);
+  glint.position.set(0.021, 0.027, 0.082);
   g.add(glint);
 
-  const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), glintMat);
-  glint2.position.set(-0.021, -0.026, 0.089);
+  const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), glintMat);
+  glint2.position.set(-0.018, -0.023, 0.083);
   g.add(glint2);
 
   bodyGroup.add(g);
@@ -975,14 +1057,14 @@ const eyeBaseR = eyeR.position.clone();
 /* 开心时的弯弯笑眼 */
 function createHappyEye(side) {
   const g = new THREE.Group();
-  g.position.set(side * 0.205, 2.7, 0.548);
-  g.rotation.y = side * 0.1;
+  g.position.set(side * 0.24, 2.60, 0.412);
+  g.rotation.y = side * 0.22;
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.095, -0.012, 0),
-    new THREE.Vector3(0, 0.062, 0.014),
-    new THREE.Vector3(0.095, -0.012, 0),
+    new THREE.Vector3(-0.088, -0.012, 0),
+    new THREE.Vector3(0, 0.058, 0.012),
+    new THREE.Vector3(0.088, -0.012, 0),
   ]);
-  const arc = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.0125, 6, false), happyEyeMat);
+  const arc = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.0135, 6, false), happyEyeMat);
   g.add(arc);
   g.visible = false;
   bodyGroup.add(g);
@@ -991,34 +1073,63 @@ function createHappyEye(side) {
 const happyEyeL = createHappyEye(-1);
 const happyEyeR = createHappyEye(1);
 
-/* 嘴巴 */
-const lipMat = new THREE.MeshStandardMaterial({ color: 0x6b411d, roughness: 0.65, metalness: 0 });
-const smileCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-0.172, 2.49, 0.596),
-  new THREE.Vector3(-0.09, 2.45, 0.648),
-  new THREE.Vector3(0, 2.437, 0.664),
-  new THREE.Vector3(0.09, 2.45, 0.648),
-  new THREE.Vector3(0.172, 2.49, 0.596),
-]);
-const smile = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 32, 0.0115, 8, false), lipMat);
+/* 宽宽的蛙嘴 */
+const lipMat = new THREE.MeshStandardMaterial({ color: 0x3d2412, roughness: 0.62, metalness: 0 });
+const MOUTH_W = 0.29;
+const mouthUpperY = (x) => 2.295 + 0.078 * Math.pow(Math.abs(x) / MOUTH_W, 1.8);
+const smilePts = [];
+for (let i = 0; i <= 30; i++) {
+  const x = -MOUTH_W + (2 * MOUTH_W * i) / 30;
+  const y = mouthUpperY(x);
+  smilePts.push(new THREE.Vector3(x, y, faceZ(x, y) + 0.02));
+}
+const smileCurve = new THREE.CatmullRomCurve3(smilePts);
+const smile = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 48, 0.0145, 8, false), lipMat);
 bodyGroup.add(smile);
 
-const mouthGroup = new THREE.Group();
-mouthGroup.position.set(0, 2.515, 0.625);
-bodyGroup.add(mouthGroup);
+/* 贴合脸型的蛙嘴开口（按开口程度实时重建顶点） */
+const MOUTH_SEG = 30;
+const mouthPositions = new Float32Array((MOUTH_SEG + 1) * 2 * 3);
+const mouthIndices = [];
+for (let i = 0; i < MOUTH_SEG; i++) {
+  const a = i * 2;
+  mouthIndices.push(a, a + 1, a + 3, a, a + 3, a + 2);
+}
+const mouthGeo = new THREE.BufferGeometry();
+mouthGeo.setAttribute('position', new THREE.BufferAttribute(mouthPositions, 3));
+mouthGeo.setIndex(mouthIndices);
+const mouthMat = new THREE.MeshBasicMaterial({ color: 0x371410 });
+const mouthPatch = new THREE.Mesh(mouthGeo, mouthMat);
+bodyGroup.add(mouthPatch);
 
-const mouthDarkMat = new THREE.MeshStandardMaterial({ color: 0x4a201a, roughness: 0.9, metalness: 0 });
-const mouthOpen = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 22), mouthDarkMat);
-mouthOpen.scale.set(0.155, 0.095, 0.06);
-mouthOpen.position.set(0, -0.075, 0);
-mouthGroup.add(mouthOpen);
+const tongueMat = new THREE.MeshBasicMaterial({ color: 0xb34b43 });
+const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), tongueMat);
+bodyGroup.add(tongue);
 
-const tongueMat = new THREE.MeshStandardMaterial({ color: 0xff9a9a, roughness: 0.7, metalness: 0 });
-const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 16), tongueMat);
-tongue.scale.set(0.075, 0.032, 0.038);
-tongue.position.set(0, -0.052, 0.032);
-mouthGroup.add(tongue);
-mouthGroup.visible = false;
+let mouthOpenHeight = 0.04;
+function updateMouth(open) {
+  const h = 0.016 + open * 0.175;
+  mouthOpenHeight = h;
+  const arr = mouthPositions;
+  let k = 0;
+  for (let i = 0; i <= MOUTH_SEG; i++) {
+    const x = -MOUTH_W + (2 * MOUTH_W * i) / MOUTH_SEG;
+    const upY = mouthUpperY(x) - 0.004;
+    const taper = 1 - Math.pow(Math.abs(x) / MOUTH_W, 1.55);
+    const lowY = upY - h * Math.max(0.04, taper);
+    const upZ = faceZ(x, upY) + 0.01;
+    const lowZ = faceZ(x, lowY) + 0.012;
+    arr[k++] = x; arr[k++] = upY; arr[k++] = upZ;
+    arr[k++] = x; arr[k++] = lowY; arr[k++] = lowZ;
+  }
+  mouthGeo.attributes.position.needsUpdate = true;
+
+  const ty = mouthUpperY(0) - h * 0.72;
+  tongue.visible = open > 0.28;
+  tongue.position.set(0, ty, faceZ(0, ty) + 0.028);
+  tongue.scale.set(0.105 + open * 0.02, 0.026 + open * 0.01, 0.022);
+}
+updateMouth(0.16);
 
 /* 点击判定体（不可见） */
 const hitMeshes = [];
@@ -1030,10 +1141,10 @@ function addHit(part, x, y, z, r) {
   char.add(m);
   hitMeshes.push(m);
 }
-addHit('head', 0, 2.72, 0.2, 0.52);
-addHit('belly', 0, 1.62, 0.6, 0.62);
-addHit('footL', -0.345, 0.2, 0.22, 0.28);
-addHit('footR', 0.345, 0.2, 0.22, 0.28);
+addHit('head', 0, 2.62, 0.2, 0.5);
+addHit('belly', 0, 1.45, 0.52, 0.66);
+addHit('footL', -0.32, 0.16, 0.24, 0.3);
+addHit('footR', 0.32, 0.16, 0.24, 0.3);
 
 /* ------------------------------------------------------------------ */
 /* 姿态 / 动作                                                          */
@@ -1044,14 +1155,14 @@ const pose = {
   rotY: 0,
   rotZ: 0,
   sY: 1,
-  armLx: 0,
-  armLz: -0.12,
-  armRx: 0,
-  armRz: 0.12,
+  armLx: -0.38,
+  armLz: 0.06,
+  armRx: -0.38,
+  armRz: -0.06,
   armStretch: 1,
   eyeY: 1,
   eyeTilt: 0,
-  mouth: 0,
+  mouth: 0.16,
   belly: 1,
 };
 
@@ -1078,14 +1189,14 @@ function updateCharacter(dt, t) {
     rotY: gaze.x * 0.26,
     rotZ: 0.012 * Math.sin(t * 0.9) + gaze.x * 0.02,
     sY: 1 + 0.011 * breathe,
-    armLx: 0.045 * Math.sin(t * 1.7 + 0.3),
-    armLz: -0.12,
-    armRx: 0.045 * Math.sin(t * 1.7 + 1.9),
-    armRz: 0.12,
+    armLx: -0.38 + 0.035 * Math.sin(t * 1.7 + 0.3),
+    armLz: 0.06,
+    armRx: -0.38 + 0.035 * Math.sin(t * 1.7 + 1.9),
+    armRz: -0.06,
     armStretch: 1,
     eyeY: 1,
     eyeTilt: 0,
-    mouth: 0,
+    mouth: 0.16,
     belly: 1,
   };
 
@@ -1095,10 +1206,10 @@ function updateCharacter(dt, t) {
     T.rotX = 0.01;
     T.eyeY = 1.06;
     T.mouth = 0.28 + 0.06 * Math.sin(t * 5);
-    T.armRx = -0.2;
-    T.armRz = -2.1;
-    T.armLx = 0.05;
-    T.armLz = -0.16;
+    T.armRx = -0.3;
+    T.armRz = 1.25;
+    T.armLx = -0.3;
+    T.armLz = 0.06;
   }
 
   if (talk && talk.active) {
@@ -1109,12 +1220,12 @@ function updateCharacter(dt, t) {
       if (idx > 0) v = Math.max(v, talk.env[idx - 1]);
       if (idx + 1 < talk.env.length) v = Math.max(v, talk.env[idx + 1]);
     }
-    T.mouth = clamp(0.06 + v * 1.15, 0, 1.05);
+    T.mouth = clamp(0.18 + v * 1.05, 0, 1.05);
     T.eyeY = 0.9;
     T.rotZ = 0.02 * Math.sin(t * 4.2);
     T.y = 0.006 * Math.sin(t * 7.5);
-    T.armLz = -0.16 + 0.05 * Math.sin(t * 3.6);
-    T.armRz = 0.16 - 0.05 * Math.sin(t * 3.6);
+    T.armLz = 0.06 - 0.03 * Math.sin(t * 3.6);
+    T.armRz = -0.06 + 0.03 * Math.sin(t * 3.6);
   }
 
   let laughing = false;
@@ -1132,14 +1243,13 @@ function updateCharacter(dt, t) {
           T.sY = 1 + 0.03 * Math.sin(at * 14.4);
           T.rotX = -0.11;
           T.rotZ = 0.045 * Math.sin(at * 7.2);
-          T.eyeY = 0.32;
+          T.eyeY = 0.3;
           T.eyeTilt = 0.32;
-          T.mouth = 0.8 + 0.18 * Math.abs(Math.sin(at * 15));
-          T.armStretch = 1.18;
-          T.armLx = -0.88;
-          T.armLz = 0.44 + 0.05 * Math.sin(at * 15);
-          T.armRx = -0.88;
-          T.armRz = -0.44 - 0.05 * Math.sin(at * 15);
+          T.mouth = 0.85 + 0.15 * Math.abs(Math.sin(at * 15));
+          T.armLx = -0.36 + 0.1 * Math.sin(at * 15);
+          T.armLz = 0.1 + 0.04 * Math.sin(at * 15);
+          T.armRx = -0.36 + 0.1 * Math.sin(at * 15 + Math.PI);
+          T.armRz = -0.1 - 0.04 * Math.sin(at * 15 + Math.PI);
           break;
         }
         case 'dance': {
@@ -1165,9 +1275,9 @@ function updateCharacter(dt, t) {
           T.rotX = 0.05;
           T.rotY = side * 0.1;
           T.eyeY = 0.13;
-          T.mouth = 0;
-          T.armLz = -0.18;
-          T.armRz = 0.18;
+          T.mouth = 0.16;
+          T.armLz = 0.06;
+          T.armRz = -0.06;
           break;
         }
         case 'poke': {
@@ -1228,7 +1338,7 @@ function updateCharacter(dt, t) {
   char.position.y = pose.y;
   char.rotation.set(pose.rotX, pose.rotY, pose.rotZ);
   const sxz = 1 + (1 - pose.sY) * 0.55;
-  bodyGroup.scale.set(sxz, pose.sY, sxz);
+  bodyGroup.scale.set(sxz, pose.sY, sxz * (1 + (pose.belly - 1) * 0.045));
 
   armL.rotation.set(pose.armLx, 0, pose.armLz);
   armR.rotation.set(pose.armRx, 0, pose.armRz);
@@ -1251,15 +1361,7 @@ function updateCharacter(dt, t) {
   happyEyeL.visible = happy;
   happyEyeR.visible = happy;
 
-  belly.scale.set(
-    bellyBaseScale.x * (1 + (pose.belly - 1) * 0.16),
-    bellyBaseScale.y * (1 + (pose.belly - 1) * 0.16),
-    bellyBaseScale.z * (1 + (pose.belly - 1) * 0.85)
-  );
-
-  mouthGroup.visible = pose.mouth > 0.03;
-  smile.visible = pose.mouth < 0.3;
-  mouthGroup.scale.set(0.85 + pose.mouth * 0.35, 0.25 + pose.mouth * 2.05, 1);
+  updateMouth(pose.mouth);
 
   /* 动作粒子 */
   if (laughing && now > fxNext) {
@@ -1534,7 +1636,7 @@ renderer.setAnimationLoop(() => {
       els.loading.classList.add('hide');
       window.setTimeout(() => {
         els.loading.style.display = 'none';
-        toast('按住麦克风，教奶龙说话', 3000);
+        toast('按住麦克风，教奶蛙说话', 3000);
       }, 600);
     }, 350);
   }

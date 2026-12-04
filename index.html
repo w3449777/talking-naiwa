@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<title>会说话的奶龙 · 复读小游戏</title>
+<title>会说话的奶蛙 · 复读小游戏</title>
 <meta name="theme-color" content="#ffe7b0" />
-<meta name="description" content="按住麦克风说话，奶龙会用搞怪声音复读你的话；戳戳脑袋和肚皮，看它捧腹大笑、跳舞。" />
+<meta name="description" content="按住麦克风说话，奶蛙会用搞怪声音复读你的话；戳戳脑袋和肚皮，看它捧腹大笑、跳舞。" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="会说话的奶龙" />
-<meta property="og:description" content="按住说话，搞怪复读；戳一戳，看奶龙捧腹大笑。" />
-<meta property="og:image" content="https://w3449777.github.io/talking-nailong/preview.png" />
+<meta property="og:title" content="会说话的奶蛙" />
+<meta property="og:description" content="按住说话，搞怪复读；戳一戳，看奶蛙捧腹大笑。" />
+<meta property="og:image" content="https://w3449777.github.io/talking-naiwa/preview.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 <div id="app">
-  <canvas id="scene" aria-label="3D 奶龙互动舞台"></canvas>
+  <canvas id="scene" aria-label="3D 奶蛙互动舞台"></canvas>
 
   <header class="topbar">
     <div class="brand">
@@ -41,7 +41,7 @@
         </svg>
       </span>
       <div class="brand-text">
-        <h1>会说话的奶龙</h1>
+        <h1>会说话的奶蛙</h1>
         <p class="tagline">按住说话 · 搞怪复读 · 捧腹大笑</p>
       </div>
     </div>
@@ -72,7 +72,7 @@
   </div>
 
   <div class="controls-wrap">
-    <div class="controls" role="toolbar" aria-label="奶龙互动按钮">
+    <div class="controls" role="toolbar" aria-label="奶蛙互动按钮">
       <button id="btn-laugh" class="ctrl-btn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="9" />
@@ -104,27 +104,27 @@
       </button>
     </div>
 
-    <p class="hint">戳戳奶龙的脑袋和肚皮试试 <span class="hint-dot">·</span> 彩蛋：快速连戳肚皮三下</p>
+    <p class="hint">戳戳奶蛙的脑袋和肚皮试试 <span class="hint-dot">·</span> 彩蛋：快速连戳肚皮三下</p>
   </div>
 
-  <p class="credit">粉丝自制 · 仅供娱乐 · 角色灵感来自「奶龙」</p>
+  <p class="credit">粉丝自制 · 仅供娱乐 · 角色灵感来自「奶蛙」</p>
 
   <div id="loading" class="loading">
     <div class="loading-face" aria-hidden="true">
       <span></span><span></span><b></b>
     </div>
-    <p>奶龙苏醒中…</p>
+    <p>奶蛙苏醒中…</p>
   </div>
 
   <div id="help-modal" class="modal" hidden>
     <div class="modal-mask" data-close="1"></div>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
       <button class="modal-close" type="button" data-close="1" aria-label="关闭">×</button>
-      <h2 id="help-title">怎么和奶龙玩？</h2>
+      <h2 id="help-title">怎么和奶蛙玩？</h2>
       <ul class="help-list">
-        <li><b>按住麦克风说话</b>松开后，奶龙会用搞怪的声音复读你的话（最长 8 秒）。</li>
+        <li><b>按住麦克风说话</b>松开后，奶蛙会用搞怪的声音复读你的话（最长 8 秒）。</li>
         <li><b>戳一戳</b>脑袋、肚皮、脚丫，会有不一样的反应。</li>
-        <li><b>点「捧腹大笑」</b>奶龙会笑到捂着肚皮打滚；点「跳舞」看它摇头晃脑。</li>
+        <li><b>点「捧腹大笑」</b>奶蛙会笑到捂着肚皮打滚；点「跳舞」看它摇头晃脑。</li>
         <li><b>小彩蛋</b>在两秒内快速连戳肚皮三下，有惊喜。</li>
       </ul>
       <div class="help-note">
