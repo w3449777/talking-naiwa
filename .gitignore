@@ -1,0 +1,12 @@
+node_modules/
+ffmpeg.exe
+ff2.exe
+media/tmp.wav
+media/laugh_full.mp3
+package.json
+package-lock.json
+test-*.cjs
+shots/
+edge-profile*/
+edge-cdp/
+
