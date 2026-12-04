@@ -6,8 +6,12 @@ media/laugh_full.mp3
 package.json
 package-lock.json
 test-*.cjs
+sprite-*.cjs
+char-section.js
 shots/
+sprite/
 ref-frames/
+ref-frames2/
 edge-profile*/
 edge-cdp/
 
